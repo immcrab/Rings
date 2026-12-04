@@ -8,7 +8,7 @@
 <meta name="description" content="A ball bounces through concentric rings until it finds every gap. Pick a palette, tune the arena, listen to it ring.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Cg fill='none' stroke='%237cf7ff' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3Ccircle cx='16' cy='16' r='8' stroke-dasharray='34 16'/%3E%3Ccircle cx='16' cy='16' r='12' stroke-dasharray='52 24'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root { --accent: #7cf7ff; }
@@ -428,7 +428,7 @@
     };
     num('glow', 0, 1.6);
     num('target', 10, 1000);
-    num('gapSize', 8, 170);
+    num('gapSize', 16, 170);
     num('spin', -2, 2);
     num('speed', 120, 1400);
     num('volume', 0, 1);
@@ -528,16 +528,16 @@
       return Math.asin(clamp(this.ball.r / ring.radius, 0, 1));
     }
 
-    // Drawn half-width of a ring's opening. A narrow setting is widened rather
-    // than drawn so thin that the ball can never fit through it.
-    gapHalf(ring) {
-      const half = (clamp(this.S.gapSize, 8, 170) * Math.PI) / 360;
-      return Math.max(half, this.fitAngle(ring) + 0.05);
+    // Drawn half-width of a ring's opening, exactly as the slider says it.
+    gapHalf() {
+      return (clamp(this.S.gapSize, 16, 170) * Math.PI) / 360;
     }
 
     // How far the ball's centre may stray from the gap and still get through.
+    // The slider stops at 16 degrees, which always leaves a gap wider than the
+    // ball even on the innermost ring.
     passable(ring) {
-      return this.gapHalf(ring) - this.fitAngle(ring);
+      return this.gapHalf() - this.fitAngle(ring);
     }
 
     update(dt) {
@@ -875,7 +875,7 @@
         const sr = ring.radius * sc;
         if (sr > view * 1.3 || sr < 2) continue;
 
-        const gh = arena.gapHalf(ring);
+        const gh = arena.gapHalf();
         const a0 = ring.gapAngle + gh;
         const a1 = ring.gapAngle + TAU - gh;
         if (a1 - a0 < 0.02) continue;
@@ -1178,7 +1178,7 @@
 
   const FIELDS = [
     { key: 'target', label: 'Rings to escape', min: 10, max: 1000, step: 10 },
-    { key: 'gapSize', label: 'Gap width', min: 8, max: 170, step: 1, unit: '\u00b0' },
+    { key: 'gapSize', label: 'Gap width', min: 16, max: 170, step: 1, unit: '\u00b0' },
     { key: 'spin', label: 'Ring spin', min: -2, max: 2, step: 0.01, unit: '\u00d7' },
     { key: 'speed', label: 'Ball speed', min: 120, max: 1400, step: 10 },
     { key: 'glow', label: 'Glow', min: 0, max: 1.6, step: 0.05, unit: '\u00d7' },
@@ -1241,14 +1241,7 @@
       S[field.key] = Number(input.value);
       out.textContent = fieldText(field, S[field.key]);
       if (field.key === 'volume') audio.apply();
-      if (field.key === 'target') {
-        arena.build();
-        arena.reset();
-        elapsed = 0;
-        clearFx();
-        refreshBest();
-        updateHud();
-      }
+      if (field.key === 'target') rebuildRun();
       save(S);
     });
   });
@@ -1334,6 +1327,16 @@
       autoPaused = true;
       setPaused(true);
     }
+    refreshBest();
+    updateHud();
+  }
+
+  // Rebuilding the arena is always a fresh run, whichever control asked for it.
+  function rebuildRun() {
+    arena.build();
+    arena.reset();
+    elapsed = 0;
+    clearFx();
     refreshBest();
     updateHud();
   }
@@ -1496,14 +1499,9 @@
     paintTheme();
     syncPreset();
     for (const key of Object.keys(controls)) paintField(key);
-    arena.build();
-    arena.reset();
-    elapsed = 0;
-    clearFx();
+    rebuildRun();
     audio.apply();
     syncSoundUi();
-    refreshBest();
-    updateHud();
     save(S);
     toast('Back to the defaults');
   });
@@ -1527,7 +1525,6 @@
     if (key === 'escape') {
       if (victory) {
         hideWin();
-        resetRun();
       } else if (!els.panel.hidden) {
         setPanel(false);
         els.settings.focus({ preventScroll: true });
