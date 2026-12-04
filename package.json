@@ -1,0 +1,11 @@
+{
+  "name": "ring-escape",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An interactive bounce arena: a ball escapes a thousand concentric rings. Deep settings for physics, palettes, camera and synthesised sound.",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}
