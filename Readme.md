@@ -9,7 +9,7 @@ GitHub Pages publishes the root of `main`, so pushing to `main` updates the live
 ## Controls
 
 - `Space` pause · `R` restart · `M` mute · `S` save a PNG · `F` fullscreen
-- `P` settings · `H` hide the UI · `Esc` close settings
+- `P` settings · `H` hide the UI · `Esc` close settings or the victory card
 - `1`–`9` presets · `[` / `]` step through presets
 - Click the arena to nudge the ball
 
