@@ -1,22 +1,47 @@
 # Ring Escape
 
-A ball ricochets between concentric rings, slipping through one gap at a time. A browser bounce arena with deep settings for physics, palettes, camera and synthesised sound.
+A ball bounces between concentric rings until it slips through every gap. Pick a
+palette, tune the arena, listen to it ring.
 
-**Live:** https://immcrab.github.io/Rings/
+Everything lives in **`index.html`**: markup, styles and the simulation, renderer
+and sound engine, all inline. No build step, no dependencies.
 
-GitHub Pages publishes the root of `main`, so pushing to `main` updates the live site.
+**Play:** <https://immcrab.github.io/Rings/>
+
+## Run it locally
+
+Open `index.html` in a browser, or serve the folder:
+
+```sh
+python3 -m http.server 3000
+```
 
 ## Controls
 
-- `Space` pause · `R` restart · `M` mute · `S` save a PNG · `F` fullscreen
-- `P` settings · `H` hide the UI · `Esc` close settings or the victory card
-- `1`–`9` presets · `[` / `]` step through presets
-- Click the arena to nudge the ball
+| Key | Action |
+| --- | --- |
+| `Space` | Pause / resume |
+| `R` | Restart the run |
+| `M` | Mute |
+| `P` | Open settings |
+| `1`–`8` | Pick a palette |
+| `Esc` | Close settings or the victory card |
 
-## Run locally
+Click or tap the arena to nudge the ball away from the pointer.
 
-```sh
-node server.mjs        # http://localhost:3000
-```
+## Settings
 
-No build step and no dependencies — the folder is the site, so any static file server works.
+- **Rings to escape** — 10 to 1000 rings per run.
+- **Gap width** — how much of each ring is open, in degrees.
+- **Ring spin** — how fast the gaps rotate.
+- **Ball speed** — constant pace; bounces change direction, not speed.
+- **Glow** — bloom around rings, ball and trail.
+- **Volume** — sound effects; `M` mutes.
+
+`Surprise me` rolls a palette with a random gap width and spin, and `Reset`
+returns everything to the defaults. Runs, best times and settings are saved in
+`localStorage`.
+
+## Publishing
+
+GitHub Pages serves the root of `main`. Pushing to `main` publishes the site.

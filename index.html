@@ -1,133 +1,339 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#05060f" />
-<title>Ring Escape — a ball, a thousand rings</title>
-<meta name="description" content="An interactive bounce arena: a ball ricochets through concentric rings until it finds every gap. Tune the physics, palettes, camera and sound." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Cg fill='none' stroke='%237cf7ff' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3Ccircle cx='16' cy='16' r='8' stroke-dasharray='34 16'/%3E%3Ccircle cx='16' cy='16' r='12' stroke-dasharray='52 24'/%3E%3C/g%3E%3C/svg%3E" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>Ring Escape</title>
+<meta name="description" content="A ball bounces through concentric rings until it finds every gap. Pick a palette, tune the arena, listen to it ring.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305060f'/%3E%3Cg fill='none' stroke='%237cf7ff' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3Ccircle cx='16' cy='16' r='8' stroke-dasharray='34 16'/%3E%3Ccircle cx='16' cy='16' r='12' stroke-dasharray='52 24'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root { --accent: #7cf7ff; }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #05060f;
+    color: #e9edfb;
+    font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* ── top bar ─────────────────────────────────────────── */
+  .bar {
+    position: fixed; inset: 10px 10px auto; z-index: 5;
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 7px 7px 13px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 16px;
+    background: rgba(8, 10, 22, .62);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; color: var(--accent); }
+  .mark { width: 26px; height: 26px; flex: none; }
+  .mark .dot { fill: var(--accent); }
+  .brand-name { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+  .stats { display: flex; gap: 16px; margin: 0 auto; padding: 0 2px; }
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat .k {
+    font: 500 9px/1 "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: .16em; text-transform: uppercase; color: #767f9c;
+  }
+  .stat .v {
+    font: 500 15px/1.1 "JetBrains Mono", ui-monospace, monospace;
+    color: #fff; white-space: nowrap;
+  }
+  .stat .v em { font-style: normal; font-size: 12px; color: #6f7896; }
+  .stat .v.dim { color: #9aa3bf; }
+  .tools { display: flex; gap: 5px; margin-left: 8px; }
+
+  .icon {
+    display: grid; place-items: center; flex: none;
+    width: 34px; height: 34px; padding: 0;
+    border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px;
+    background: rgba(255, 255, 255, .05); color: #c9d2ea;
+    cursor: pointer;
+    transition: background .15s, color .15s, transform .1s;
+  }
+  .icon:hover { background: rgba(255, 255, 255, .11); color: #fff; }
+  .icon:active { transform: scale(.94); }
+  .icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .icon svg { width: 17px; height: 17px; }
+  .icon.on { color: var(--accent); border-color: rgba(124, 247, 255, .35); }
+
+  .hints {
+    position: fixed; left: 16px; bottom: 12px; z-index: 4;
+    display: flex; align-items: center; gap: 13px;
+    font-size: 11.5px; color: #7b85a5; pointer-events: none;
+  }
+  .hints kbd {
+    padding: 2px 5px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 5px;
+    background: rgba(255, 255, 255, .07);
+    font: 500 10px/1 "JetBrains Mono", ui-monospace, monospace; color: #c6cfe6;
+  }
+
+  /* ── settings panel ──────────────────────────────────── */
+  .panel {
+    position: fixed; top: 68px; right: 10px; z-index: 6;
+    display: flex; flex-direction: column; gap: 13px;
+    width: 310px; max-height: calc(100dvh - 80px);
+    padding: 14px 14px 0; overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+    border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px;
+    background: rgba(8, 10, 22, .94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .6);
+    animation: slide .18s ease;
+  }
+  @keyframes slide { from { opacity: 0; transform: translateY(-6px); } }
+
+  .panel::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-track { background: transparent; }
+  .panel::-webkit-scrollbar-thumb {
+    border: 2px solid transparent; border-radius: 99px;
+    background: rgba(255, 255, 255, .18); background-clip: content-box;
+  }
+
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .eyebrow {
+    font: 500 9px/1 "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: .2em; text-transform: uppercase; color: var(--accent); opacity: .85;
+  }
+  .panel-title { margin-top: 5px; font-size: 17px; font-weight: 600; }
+
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 9px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .04); color: #cbd3e8;
+    font: 500 12px/1 inherit; text-align: left; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .chip:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 255, 255, .1); color: #fff; }
+  .swatch { width: 13px; height: 13px; flex: none; border-radius: 4px; box-shadow: 0 0 9px rgba(0, 0, 0, .55); }
+
+  .fields {
+    display: flex; flex-direction: column; gap: 9px;
+    padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07);
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; color: #aeb7d2; }
+  .field-top output { font: 500 11px/1 "JetBrains Mono", ui-monospace, monospace; color: #fff; }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .13);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px; margin-top: -4.5px;
+    border: 2px solid var(--accent); border-radius: 50%;
+    background: #fff; box-shadow: 0 0 10px rgba(124, 247, 255, .45);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .13);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 11px; height: 11px;
+    border: 2px solid var(--accent); border-radius: 50%;
+    background: #fff; box-shadow: 0 0 10px rgba(124, 247, 255, .45);
+  }
+  input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 99px; }
+
+  .panel-foot {
+    position: sticky; bottom: 0; z-index: 1;
+    display: flex; gap: 8px;
+    margin: 0 -14px; padding: 12px 14px 14px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 0 0 18px 18px;
+    background: #0a0d1c;
+    box-shadow: 0 -12px 20px rgba(8, 10, 22, .92);
+  }
+  .btn {
+    flex: 1; padding: 9px 12px;
+    border: 1px solid transparent; border-radius: 10px;
+    background: var(--accent); color: #04121a;
+    font: 600 12.5px/1 inherit; cursor: pointer;
+    transition: filter .15s, background .15s, transform .1s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .btn.ghost {
+    border-color: rgba(255, 255, 255, .1);
+    background: rgba(255, 255, 255, .05); color: #c6cfe6;
+  }
+  .btn.ghost:hover { background: rgba(255, 255, 255, .1); color: #fff; filter: none; }
+
+  /* ── victory card ────────────────────────────────────── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: grid; place-items: center; padding: 18px;
+    background: rgba(3, 4, 12, .66);
+    backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+    animation: fade .22s ease;
+  }
+  @keyframes fade { from { opacity: 0; } }
+  .card {
+    width: min(400px, 100%); padding: 25px 23px 21px;
+    border: 1px solid rgba(255, 255, 255, .1); border-radius: 22px;
+    background: linear-gradient(180deg, #0e1226, #080a16);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .7);
+    text-align: center;
+    animation: pop .3s cubic-bezier(.2, .9, .3, 1.3);
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+  .card h2 { margin: 11px 0 6px; font-size: 27px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+  .card h2 span { color: var(--accent); }
+  .card p { margin: 0; font-size: 13.5px; color: #98a2c0; }
+  .recap {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin: 19px 0; padding: 12px 10px;
+    border: 1px solid rgba(255, 255, 255, .07); border-radius: 14px;
+    background: rgba(255, 255, 255, .04);
+  }
+  .recap span {
+    display: block; margin-bottom: 5px;
+    font: 500 9px/1 "JetBrains Mono", ui-monospace, monospace;
+    letter-spacing: .16em; text-transform: uppercase; color: #77819f;
+  }
+  .recap b { font: 600 14px/1 "JetBrains Mono", ui-monospace, monospace; color: #fff; }
+  .actions { display: flex; gap: 8px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 30;
+    padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 999px;
+    background: rgba(10, 12, 26, .94); color: #dbe3f7; font-size: 12px;
+    opacity: 0; pointer-events: none;
+    transform: translate(-50%, 10px);
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .boot {
+    position: fixed; inset: 0; z-index: 40;
+    display: grid; place-items: center; padding: 24px;
+    background: #05060f; color: #c6cfe6; text-align: center;
+  }
+  .boot p { max-width: 30ch; line-height: 1.6; }
+
+  @media (max-width: 760px) {
+    .panel {
+      top: auto; right: 10px; bottom: 10px; left: 10px;
+      width: auto; max-height: 74dvh; border-radius: 20px;
+    }
+    .hints { display: none; }
+  }
+  @media (max-width: 620px) {
+    .bar { gap: 8px; padding-left: 10px; }
+    .brand-name { display: none; }
+    .stats { gap: 12px; }
+    .stat.best { display: none; }
+    .tools { margin-left: 4px; gap: 4px; }
+    .icon { width: 32px; height: 32px; border-radius: 9px; }
+    .stat .v { font-size: 14px; }
+  }
+  @media (max-width: 380px) {
+    .stat.time { display: none; }
+  }
+</style>
 </head>
 <body>
-<canvas id="stage" aria-label="Ring escape simulation">An animated ball bounces between concentric rings and slips through their gaps.</canvas>
-<div class="grain" aria-hidden="true"></div>
+<canvas id="stage" role="img" aria-label="A glowing ball bounces between concentric rings and slips through their gaps.">A ball bounces between concentric rings until it escapes every gap.</canvas>
 
-<div class="topline" aria-hidden="true"><span id="progress"></span></div>
-
-<header class="hud" inert>
+<header class="bar" id="bar">
   <div class="brand">
     <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
       <g fill="none" stroke="currentColor" stroke-width="1.6">
-        <circle cx="16" cy="16" r="4.2" />
-        <circle cx="16" cy="16" r="8.4" stroke-dasharray="36 17" />
-        <circle cx="16" cy="16" r="12.6" stroke-dasharray="55 25" />
+        <circle cx="16" cy="16" r="4.2"/>
+        <circle cx="16" cy="16" r="8.6" stroke-dasharray="38 16"/>
+        <circle cx="16" cy="16" r="13" stroke-dasharray="56 26"/>
       </g>
-      <circle cx="16" cy="16" r="1.8" class="mark-dot" />
+      <circle class="dot" cx="16" cy="16" r="1.9"/>
     </svg>
-    <div class="brand-text">
-      <span class="brand-name">Ring Escape</span>
-      <span class="brand-sub">bounce arena</span>
-    </div>
+    <span class="brand-name">Ring Escape</span>
   </div>
 
-  <div class="readout">
-    <div class="stat">
-      <span class="stat-key">Escaped</span>
-      <span class="stat-value" id="stat-rings">0<em>/100</em></span>
-    </div>
-    <div class="stat">
-      <span class="stat-key">Time</span>
-      <span class="stat-value" id="stat-time">0:00</span>
-    </div>
-    <div class="stat">
-      <span class="stat-key">Best</span>
-      <span class="stat-value muted" id="stat-best">—</span>
-    </div>
-    <div class="stat">
-      <span class="stat-key">Ring pace</span>
-      <span class="stat-value small" id="stat-pace">0.0/s</span>
-    </div>
+  <div class="stats">
+    <div class="stat"><span class="k">Escaped</span><span class="v" id="s-rings">0<em>/50</em></span></div>
+    <div class="stat time"><span class="k">Time</span><span class="v" id="s-time">0:00</span></div>
+    <div class="stat best"><span class="k">Best</span><span class="v dim" id="s-best">&mdash;</span></div>
   </div>
 
   <div class="tools">
-    <button class="icon-btn" id="btn-pause" title="Pause (Space)" aria-label="Pause">
-      <svg class="ico ico-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.3" fill="currentColor"/></svg>
-      <svg class="ico ico-play hidden" viewBox="0 0 24 24"><path d="M8 4.8v14.4l11-7.2z" fill="currentColor"/></svg>
+    <button class="icon" id="b-pause" title="Pause (Space)" aria-label="Pause">
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 4.9v14.2L19 12z" fill="currentColor"/></svg>
     </button>
-    <button class="icon-btn" id="btn-restart" title="Restart (R)" aria-label="Restart run">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5v5h5"/><path d="M4.8 13.2a7.6 7.6 0 1 0 1.9-6.6L4.5 10.5"/></svg>
+    <button class="icon" id="b-restart" title="Restart (R)" aria-label="Restart run">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 5.6v5h5"/><path d="M4.9 13.1a7.5 7.5 0 1 0 1.9-6.5L4.6 10.6"/></svg>
     </button>
-    <button class="icon-btn" id="btn-mute" title="Mute (M)" aria-label="Mute">
-      <svg class="ico ico-sound" viewBox="0 0 24 24"><path d="M4 9.2h3.4L12 5.4v13.2L7.4 14.8H4z" fill="currentColor"/><path class="wave" d="M15.4 8.6a5 5 0 0 1 0 6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="wave" d="M17.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <svg class="ico ico-muted hidden" viewBox="0 0 24 24"><path d="M4 9.2h3.4L12 5.4v13.2L7.4 14.8H4z" fill="currentColor"/><path d="M15.6 9.4l4.8 5.2M20.4 9.4l-4.8 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <button class="icon" id="b-sound" title="Mute (M)" aria-label="Mute">
+      <svg class="i-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.3L12 5.4v13.2L7.3 14.8H4z" fill="currentColor"/><path d="M15.4 8.7a4.9 4.9 0 0 1 0 6.6M17.8 6.1a8.3 8.3 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg class="i-muted" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4 9.2h3.3L12 5.4v13.2L7.3 14.8H4z" fill="currentColor"/><path d="M15.5 9.5l4.9 5M20.4 9.5l-4.9 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
-    <button class="icon-btn" id="btn-shot" title="Save a snapshot (S)" aria-label="Save snapshot">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2h7L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
-    </button>
-    <button class="icon-btn" id="btn-full" title="Fullscreen (F)" aria-label="Fullscreen">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
-    </button>
-    <button class="icon-btn accent" id="btn-settings" title="Customize (P)" aria-label="Open settings" aria-expanded="false">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2.1"/><circle cx="10" cy="12" r="2.1"/><circle cx="18" cy="17" r="2.1"/></svg>
+    <button class="icon" id="b-settings" title="Customize (P)" aria-label="Open settings" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7.5h9M17.6 7.5H20M4 16.5h4.6M13.2 16.5H20"/><circle cx="15.2" cy="7.5" r="2.2"/><circle cx="11" cy="16.5" r="2.2"/></svg>
     </button>
   </div>
 </header>
 
-<div class="hints" id="hints" inert>
+<div class="hints" id="hints">
   <span><kbd>Space</kbd> pause</span>
   <span><kbd>R</kbd> restart</span>
-  <span><kbd>1</kbd>–<kbd>9</kbd> presets</span>
-  <span>click the arena to nudge</span>
-  <span><kbd>H</kbd> hide UI</span>
+  <span><kbd>M</kbd> mute</span>
   <span><kbd>P</kbd> settings</span>
+  <span>tap the arena to nudge</span>
 </div>
 
-<button class="sound-prompt" id="sound-prompt" inert>
-  <span class="sp-dot"></span> Click anywhere for sound
-</button>
-
-<aside class="panel" id="panel" aria-label="Settings" aria-hidden="true" inert>
+<aside class="panel" id="panel" hidden aria-label="Settings">
   <div class="panel-head">
     <div>
       <div class="eyebrow">Customize</div>
-      <div class="panel-title" id="panel-preset">Aurora</div>
+      <div class="panel-title" id="panel-name">Aurora</div>
     </div>
-    <button class="icon-btn" id="btn-close" title="Close (Esc)" aria-label="Close settings">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    <button class="icon" id="b-close" aria-label="Close settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
-
-  <div class="preset-rail" id="preset-rail" aria-label="Presets"></div>
-
-  <div class="tabs" id="tabs" role="tablist"></div>
-
-  <div class="panel-scroll" id="panel-body"></div>
-
+  <div class="chips" id="presets" role="group" aria-label="Palettes"></div>
+  <div class="fields" id="fields"></div>
   <div class="panel-foot">
-    <button class="btn ghost" id="btn-randomize" title="Roll a new palette"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.6"/><circle cx="8.6" cy="8.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.15" fill="currentColor" stroke="none"/></svg> Surprise me</button>
-    <button class="btn ghost" id="btn-share" title="Copy a link with these settings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 13.5l5-3M9.5 10.5l5 3"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="7.5" r="2.6"/><circle cx="17.5" cy="16.5" r="2.6"/></svg> Share</button>
-    <button class="btn" id="btn-save">Save PNG</button>
+    <button class="btn" id="b-random" type="button">Surprise me</button>
+    <button class="btn ghost" id="b-reset" type="button">Reset</button>
   </div>
 </aside>
 
-<div class="overlay hidden" id="victory" role="dialog" aria-modal="true" aria-label="Arena cleared" aria-hidden="true" tabindex="-1" inert>
-  <div class="victory-card">
-    <div class="eyebrow" id="win-eyebrow">Arena cleared</div>
-    <h2 class="victory-title"><span id="win-rings">100</span> rings escaped</h2>
-    <p class="victory-sub" id="win-sub">The ball found every gap.</p>
-    <div class="victory-grid">
-      <div><span class="k">Time</span><span class="v" id="win-time">0:00</span></div>
-      <div><span class="k">Best</span><span class="v" id="win-best">—</span></div>
-      <div><span class="k">Pace</span><span class="v" id="win-pace">—</span></div>
+<div class="overlay" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="card">
+    <div class="eyebrow" id="win-kicker">Arena cleared</div>
+    <h2 id="win-title"><span id="win-rings">50</span> rings escaped</h2>
+    <p id="win-note">The ball found every gap.</p>
+    <div class="recap">
+      <div><span>Time</span><b id="win-time">0:00</b></div>
+      <div><span>Best</span><b id="win-best">&mdash;</b></div>
+      <div><span>Pace</span><b id="win-pace">&mdash;</b></div>
     </div>
-    <div class="victory-actions">
-      <button class="btn ghost" id="win-restart">Run it back</button>
-      <button class="btn ghost" id="win-more">Keep going</button>
-      <button class="btn" id="win-settings">Change the arena</button>
+    <div class="actions">
+      <button class="btn" id="b-again" type="button">Run it back</button>
+      <button class="btn ghost" id="b-tune" type="button">Change the arena</button>
     </div>
   </div>
 </div>
@@ -135,47 +341,1228 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <noscript>
-  <div class="boot-fallback" role="alertdialog" aria-modal="true" aria-labelledby="ns-boot-title">
-    <div class="boot-card">
-      <div class="eyebrow">Ring Escape</div>
-      <h2 class="boot-title" id="ns-boot-title">This arena needs JavaScript</h2>
-      <p class="boot-copy">Turn JavaScript on for this site, then reload to let the ball out.</p>
-    </div>
-  </div>
+  <div class="boot"><p>Ring Escape needs JavaScript. Turn it on for this page, then reload.</p></div>
 </noscript>
 
-<div class="boot-fallback" id="boot-fallback" role="alertdialog" aria-modal="true" aria-labelledby="boot-title" hidden>
-  <div class="boot-card">
-    <div class="eyebrow">Ring Escape</div>
-    <h2 class="boot-title" id="boot-title">The arena couldn't start</h2>
-    <p class="boot-copy">Something didn't load. Check your connection, then reload.</p>
-    <button class="btn" id="boot-reload" type="button">Reload</button>
-  </div>
-</div>
-
 <script>
-  (function () {
-    var fallback = document.getElementById('boot-fallback');
-    var reload = document.getElementById('boot-reload');
-    function reveal() {
-      if (!fallback || document.documentElement.dataset.booted === '1') return;
-      // Nothing behind the card should stay reachable while it owns the screen.
-      ['#stage', '.hud', '.hints', '#sound-prompt', '#victory'].forEach(function (sel) {
-        var node = document.querySelector(sel);
-        if (node) node.inert = true;
-      });
-      fallback.hidden = false;
-      if (reload) reload.focus();
-    }
-    window.addEventListener('load', function () {
-      setTimeout(reveal, 2000);
-    });
-    if (reload) reload.addEventListener('click', function () {
-      location.reload();
-    });
-  })();
-</script>
+(() => {
+  'use strict';
 
-<script type="module" src="js/main.js"></script>
+  /* ── small helpers ───────────────────────────────────── */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const $ = (sel) => document.querySelector(sel);
+
+  function angDiff(a, b) {
+    let d = (a - b) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  }
+
+  // Stable pseudo-random stream, so stars and rings keep their places.
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const rgb = (hex) => {
+    const h = isHex(hex) ? hex : '#ffffff';
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  };
+  const rgba = (hex, a) => {
+    const [r, g, b] = rgb(hex);
+    return `rgba(${r},${g},${b},${a})`;
+  };
+  const mix = (a, b, t) => {
+    const A = rgb(a);
+    const B = rgb(b);
+    return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(t, 0, 1))).toString(16).padStart(2, '0')).join('');
+  };
+
+  function fmtTime(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  /* ── palettes and settings ───────────────────────────── */
+  const PRESETS = [
+    { id: 'aurora',  name: 'Aurora',  ring: '#ff3f8b', ring2: '#38e8ff', accent: '#7cf7ff', bg1: '#05060f', bg2: '#120b28', glow: 0.95 },
+    { id: 'arcade',  name: 'Arcade',  ring: '#ff6a1f', ring2: '#d3ff2e', accent: '#d3ff2e', bg1: '#040404', bg2: '#0d0b07', glow: 0.3 },
+    { id: 'vapor',   name: 'Vapor',   ring: '#ff41c8', ring2: '#7a5cff', accent: '#56f2ff', bg1: '#14082b', bg2: '#2b0b4d', glow: 1.2 },
+    { id: 'matrix',  name: 'Matrix',  ring: '#35ff8a', ring2: '#0ac96a', accent: '#7dffb0', bg1: '#020a05', bg2: '#04160a', glow: 0.55 },
+    { id: 'sunset',  name: 'Sunset',  ring: '#ff9d5c', ring2: '#ff4f8b', accent: '#ffcf8a', bg1: '#150b24', bg2: '#3a1030', glow: 0.9 },
+    { id: 'ice',     name: 'Ice',     ring: '#6fd8ff', ring2: '#d8fbff', accent: '#9ef0ff', bg1: '#030916', bg2: '#072036', glow: 0.8 },
+    { id: 'gold',    name: 'Gold',    ring: '#ffcf5c', ring2: '#ff9d2e', accent: '#ffe9a3', bg1: '#0a0700', bg2: '#1c1200', glow: 0.85 },
+    { id: 'mono',    name: 'Mono',    ring: '#ffffff', ring2: '#8c8c94', accent: '#ffffff', bg1: '#0b0b0b', bg2: '#161616', glow: 0.3 },
+  ];
+
+  const DEFAULTS = {
+    preset: 'aurora',
+    ring: '#ff3f8b', ring2: '#38e8ff', accent: '#7cf7ff', bg1: '#05060f', bg2: '#120b28', glow: 0.95,
+    target: 50, gapSize: 46, spin: 0.16, speed: 540,
+    sound: true, volume: 0.7,
+  };
+
+  const STORE = 'ringescape.v2';
+  const BESTS = 'ringescape.bests.v2';
+
+  function loadSettings() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (err) { raw = null; }
+    const S = { ...DEFAULTS };
+    if (!raw || typeof raw !== 'object') return S;
+    for (const key of ['ring', 'ring2', 'accent', 'bg1', 'bg2']) {
+      if (isHex(raw[key])) S[key] = raw[key].toLowerCase();
+    }
+    const num = (key, a, b) => {
+      const n = Number(raw[key]);
+      if (Number.isFinite(n)) S[key] = clamp(n, a, b);
+    };
+    num('glow', 0, 1.6);
+    num('target', 10, 1000);
+    num('gapSize', 8, 170);
+    num('spin', -2, 2);
+    num('speed', 120, 1400);
+    num('volume', 0, 1);
+    if (typeof raw.sound === 'boolean') S.sound = raw.sound;
+    if (PRESETS.some((p) => p.id === raw.preset)) S.preset = raw.preset;
+    return S;
+  }
+
+  let saveTimer = 0;
+  function save(S) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (err) { /* private mode */ }
+    }, 250);
+  }
+
+  function readBests() {
+    try { return JSON.parse(localStorage.getItem(BESTS) || '{}') || {}; } catch (err) { return {}; }
+  }
+  function bestFor(target) {
+    const n = Number(readBests()[target]);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  function recordBest(target, time) {
+    const all = readBests();
+    if (all[target] && all[target] <= time) return false;
+    all[target] = time;
+    try { localStorage.setItem(BESTS, JSON.stringify(all)); } catch (err) { /* private mode */ }
+    return true;
+  }
+
+  /* ── the arena ───────────────────────────────────────── */
+  const BASE = 190;      // radius of the first ring, in world units
+  const SPACING = 58;    // distance between rings
+
+  class Arena {
+    constructor(S) {
+      this.S = S;
+      this.seed = (Math.random() * 1e9) | 0;
+      this.events = [];
+      this.rings = [];
+      this.ball = { x: 0, y: 0, vx: 0, vy: 0, r: 15 };
+      this.build();
+      this.reset();
+    }
+
+    build() {
+      const target = Math.round(clamp(this.S.target, 10, 1000));
+      const rnd = seeded(this.seed);
+      this.target = target;
+      this.base = BASE;
+      this.spacing = SPACING;
+      this.rings = [];
+      for (let i = 0; i < target; i++) {
+        this.rings.push({
+          i,
+          radius: BASE + i * SPACING,
+          gapAngle: rnd() * TAU,
+          phase: rnd() * TAU,
+          spinDir: rnd() < 0.5 ? -1 : 1,
+          cleared: false,
+          flash: 0,
+          locked: false,
+        });
+      }
+      this.totalRadius = BASE + target * SPACING;
+    }
+
+    reset() {
+      this.level = 0;
+      this.time = 0;
+      this.sinceEscape = 0;
+      this.finished = false;
+      this.events.length = 0;
+
+      // A fresh layout every run, so "Run it back" is a new puzzle.
+      const rnd = seeded((this.seed = (Math.random() * 1e9) | 0));
+      for (const ring of this.rings) {
+        ring.cleared = false;
+        ring.flash = 0;
+        ring.locked = false;
+        ring.gapAngle = rnd() * TAU;
+        ring.phase = rnd() * TAU;
+        ring.spinDir = rnd() < 0.5 ? -1 : 1;
+      }
+
+      const b = this.ball;
+      const angle = rnd() * TAU;
+      b.x = 0;
+      b.y = 0;
+      b.r = 15;
+      b.vx = Math.cos(angle) * 540;
+      b.vy = Math.sin(angle) * 540;
+      this.ballAngle = angle;
+      if (this.rings[0]) this.rings[0].gapAngle = angle + (rnd() * 2 - 1) * 0.7;
+    }
+
+    // Half-width of a ring's opening. Never narrower than the ball itself.
+    gapHalf(ring) {
+      const half = (clamp(this.S.gapSize, 8, 170) * Math.PI) / 360;
+      const fit = Math.asin(clamp((this.ball.r * 1.1) / ring.radius, 0, 1)) + 0.012;
+      return Math.max(half, fit);
+    }
+
+    update(dt) {
+      if (this.finished) {
+        this.decay(dt);
+        return;
+      }
+      this.time += dt;
+      this.sinceEscape += dt;
+      const b = this.ball;
+      this.ballAngle = Math.atan2(b.y, b.x);
+      this.updateGaps(dt);
+
+      const speed = Math.hypot(b.vx, b.vy) || 1;
+      const steps = clamp(Math.ceil((speed * dt) / Math.max(6, b.r * 0.8)), 1, 10);
+      const sub = dt / steps;
+      for (let i = 0; i < steps; i++) this.step(sub);
+      this.decay(dt);
+    }
+
+    updateGaps(dt) {
+      const spin = clamp(this.S.spin, -2, 2);
+      const active = this.rings[this.level];
+      const chasing = this.sinceEscape > 2.2;
+      for (const ring of this.rings) {
+        if (ring.locked) continue;
+        ring.gapAngle += ring.spinDir * spin * dt;
+        if (ring === active) {
+          // The gap hunts the ball, slowly at first and hard once it stalls.
+          const k = 1 - Math.exp(-dt * (chasing ? 9 : 3.1));
+          ring.gapAngle += angDiff(this.ballAngle, ring.gapAngle) * k;
+        }
+      }
+    }
+
+    step(dt) {
+      const b = this.ball;
+      const wall = this.rings[this.level];
+      if (wall) {
+        const ang = Math.atan2(b.y, b.x);
+        const d = clamp(angDiff(wall.gapAngle, ang) * 2.2, -1, 1);
+        let push = 0.22 * 780;
+        const stalled = this.sinceEscape > 2.6;
+        if (stalled) push += clamp((this.sinceEscape - 2.6) / 1.2, 0, 1) * 1500;
+        b.vx += -Math.sin(ang) * d * push * dt;
+        b.vy += Math.cos(ang) * d * push * dt;
+        if (stalled) {
+          // Nudge outward through the gap when a periodic orbit refuses to break.
+          const k = clamp((this.sinceEscape - 2.6) / 1.2, 0, 1);
+          const out = clamp(1 - Math.abs(d) * 1.5, 0, 1);
+          b.vx += Math.cos(ang) * 900 * k * out * dt;
+          b.vy += Math.sin(ang) * 900 * k * out * dt;
+        }
+      }
+
+      // Constant speed: bounces change direction, never the pace.
+      const speed = Math.hypot(b.vx, b.vy) || 1;
+      const want = clamp(this.S.speed, 120, 1400) / speed;
+      b.vx *= want;
+      b.vy *= want;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      this.collide();
+    }
+
+    collide() {
+      const b = this.ball;
+      let r = Math.hypot(b.x, b.y);
+      if (r < 1e-4) {
+        b.x = 1e-4;
+        r = 1e-4;
+      }
+      const angle = Math.atan2(b.y, b.x);
+      const wall = this.rings[this.level];
+      if (!wall) return;
+
+      // Keep the ball off the ring it just left.
+      const prev = this.level > 0 ? this.rings[this.level - 1] : null;
+      if (prev && r - b.r < prev.radius) {
+        const nx = b.x / r;
+        const ny = b.y / r;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+          b.vx -= 2 * vn * nx;
+          b.vy -= 2 * vn * ny;
+          this.bounceEvent(Math.abs(vn), angle, prev);
+        }
+        b.x = nx * (prev.radius + b.r);
+        b.y = ny * (prev.radius + b.r);
+        r = prev.radius + b.r;
+      }
+
+      const R = wall.radius;
+      const gh = this.gapHalf(wall);
+      const gapDist = Math.abs(angDiff(angle, wall.gapAngle));
+      const fit = Math.asin(clamp(b.r / R, 0, 1));
+      const inGap = gapDist < Math.max(0, gh - fit);
+      wall.locked = inGap && Math.abs(r - R) < b.r * 3;
+
+      if (r < R) {
+        if (r + b.r > R && !inGap) this.hitWall(wall, angle, true);
+      } else {
+        if (r - b.r < R && !inGap) this.hitWall(wall, angle, false);
+        if (r - b.r >= R) this.escape(wall);
+      }
+    }
+
+    hitWall(wall, angle, inside) {
+      const b = this.ball;
+      const nx = Math.cos(angle);
+      const ny = Math.sin(angle);
+      const target = inside ? wall.radius - b.r : wall.radius + b.r;
+      b.x = nx * target;
+      b.y = ny * target;
+
+      const vn = b.vx * nx + b.vy * ny;
+      if ((inside && vn > 0) || (!inside && vn < 0)) {
+        b.vx -= 2 * vn * nx;
+        b.vy -= 2 * vn * ny;
+        const impact = Math.abs(vn);
+        // A little scatter keeps the ball out of perfect, endless orbits.
+        const jitter = Math.min(30, impact * 0.035);
+        b.vx += (Math.random() * 2 - 1) * jitter;
+        b.vy += (Math.random() * 2 - 1) * jitter;
+        if (impact > 30) {
+          wall.flash = Math.min(1, wall.flash + impact / 1400 + 0.3);
+          this.bounceEvent(impact, angle, wall);
+        }
+      }
+    }
+
+    bounceEvent(impact, angle, ring) {
+      this.events.push({ type: 'bounce', impact, angle, ring: ring.i, x: this.ball.x, y: this.ball.y });
+    }
+
+    escape(ring) {
+      if (ring.cleared) return;
+      ring.cleared = true;
+      ring.flash = 1;
+      ring.locked = false;
+      this.level += 1;
+      this.sinceEscape = 0;
+      this.events.push({
+        type: 'escape',
+        level: this.level,
+        x: this.ball.x,
+        y: this.ball.y,
+        angle: Math.atan2(this.ball.y, this.ball.x),
+      });
+      if (this.level >= this.target) {
+        this.finished = true;
+        this.events.push({ type: 'win' });
+      }
+    }
+
+    nudge(x, y) {
+      const b = this.ball;
+      let dx = b.x - x;
+      let dy = b.y - y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-3) {
+        const a = Math.random() * TAU;
+        dx = Math.cos(a);
+        dy = Math.sin(a);
+      } else {
+        dx /= d;
+        dy /= d;
+      }
+      b.vx += dx * 240;
+      b.vy += dy * 240;
+      this.events.push({ type: 'nudge', x, y });
+    }
+
+    decay(dt) {
+      for (const ring of this.rings) {
+        if (ring.flash > 0) ring.flash = Math.max(0, ring.flash - dt * 2.2);
+      }
+    }
+  }
+
+  /* ── drawing ─────────────────────────────────────────── */
+  class View {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d', { alpha: false });
+      this.w = 1;
+      this.h = 1;
+      this.dpr = 1;
+      this.bg = null;
+      this.bgKey = '';
+      this.parts = [];
+      this.ripples = [];
+      this.trail = [];
+      this.panelOpen = false;
+      this.cam = { scale: 0.4, cx: 0, cy: 0, ready: false };
+      this.resize();
+    }
+
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, window.innerWidth);
+      const h = Math.max(320, window.innerHeight);
+      if (w === this.w && h === this.h && dpr === this.dpr) return;
+      this.w = w;
+      this.h = h;
+      this.dpr = dpr;
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.canvas.style.width = w + 'px';
+      this.canvas.style.height = h + 'px';
+      this.bgKey = '';
+    }
+
+    fit(arena, dt) {
+      const w = this.w;
+      const h = this.h;
+      this.cam.cx = w / 2 - (this.panelOpen && w > 760 ? 150 : 0);
+      this.cam.cy = h / 2 - (this.panelOpen && w <= 760 ? h * 0.1 : 0);
+
+      const level = clamp(arena.level, 0, arena.target - 1);
+      const fitR = arena.finished ? arena.totalRadius * 1.04 : arena.base + (level + 1.8) * arena.spacing;
+      const target = (Math.min(w, h) * 0.46) / fitR;
+
+      if (!this.cam.ready) {
+        this.cam.scale = target;
+        this.cam.ready = true;
+      } else {
+        this.cam.scale += (target - this.cam.scale) * (1 - Math.exp(-dt / 0.3));
+      }
+    }
+
+    toScreen(x, y) {
+      return { x: this.cam.cx + x * this.cam.scale, y: this.cam.cy + y * this.cam.scale };
+    }
+
+    ringColor(i, arena) {
+      return mix(arena.S.ring, arena.S.ring2, arena.target > 1 ? Math.pow(i / (arena.target - 1), 0.4) : 0);
+    }
+
+    draw(arena, dt) {
+      const ctx = this.ctx;
+      this.resize();
+      this.fit(arena, dt);
+      this.buildBackground(arena.S);
+
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(this.bg, 0, 0, this.w, this.h);
+
+      this.drawCore(arena);
+      this.drawRings(arena);
+      this.pushTrail(arena);
+      this.drawTrail(arena);
+      this.drawParticles(dt);
+      this.drawBall(arena);
+      this.drawVignette();
+    }
+
+    buildBackground(S) {
+      const key = [this.w, this.h, S.bg1, S.bg2, S.accent].join('|');
+      if (key === this.bgKey && this.bg) return;
+      this.bgKey = key;
+
+      if (!this.bg) this.bg = document.createElement('canvas');
+      this.bg.width = Math.round(this.w * this.dpr);
+      this.bg.height = Math.round(this.h * this.dpr);
+      const g = this.bg.getContext('2d');
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      g.fillStyle = S.bg1;
+      g.fillRect(0, 0, this.w, this.h);
+
+      const cx = this.w / 2;
+      const cy = this.h * 0.46;
+      const haze = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(this.w, this.h) * 0.75);
+      haze.addColorStop(0, rgba(S.bg2, 0.95));
+      haze.addColorStop(0.6, rgba(S.bg2, 0.5));
+      haze.addColorStop(1, rgba(S.bg1, 0));
+      g.fillStyle = haze;
+      g.fillRect(0, 0, this.w, this.h);
+
+      const rnd = seeded(1337);
+      const count = Math.round((this.w * this.h) / 5200);
+      for (let i = 0; i < count; i++) {
+        const x = rnd() * this.w;
+        const y = rnd() * this.h;
+        const r = 0.3 + rnd() * 1.4;
+        const a = 0.12 + rnd() * 0.55;
+        g.fillStyle = i % 9 === 0 ? rgba(S.accent, a) : 'rgba(255,255,255,' + a + ')';
+        g.beginPath();
+        g.arc(x, y, r, 0, TAU);
+        g.fill();
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const bx = this.w * (0.2 + rnd() * 0.6);
+        const by = this.h * (0.12 + rnd() * 0.7);
+        const br = Math.max(this.w, this.h) * (0.16 + rnd() * 0.2);
+        const neb = g.createRadialGradient(bx, by, 0, bx, by, br);
+        neb.addColorStop(0, rgba(i % 2 ? S.accent : S.ring, 0.08));
+        neb.addColorStop(1, rgba(S.bg1, 0));
+        g.fillStyle = neb;
+        g.fillRect(0, 0, this.w, this.h);
+      }
+    }
+
+    drawCore(arena) {
+      const ctx = this.ctx;
+      const S = arena.S;
+      const active = arena.rings[arena.level];
+      const reach = Math.max(60, Math.min((active ? active.radius : 200) * this.cam.scale * 1.15, Math.hypot(this.w, this.h) * 0.56));
+      const grad = ctx.createRadialGradient(this.cam.cx, this.cam.cy, 0, this.cam.cx, this.cam.cy, reach);
+      grad.addColorStop(0, rgba(S.accent, 0.1 + 0.06 * clamp(S.glow, 0, 1.6)));
+      grad.addColorStop(0.55, rgba(S.ring, 0.05));
+      grad.addColorStop(1, rgba(S.ring, 0));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+
+    drawRings(arena) {
+      const ctx = this.ctx;
+      const sc = this.cam.scale;
+      const cx = this.cam.cx;
+      const cy = this.cam.cy;
+      const level = arena.level;
+      const glow = clamp(arena.S.glow, 0, 1.6);
+      const gap = Math.max(1, Math.ceil(3.6 / Math.max(arena.spacing * sc, 0.0001)));
+      const width = clamp(arena.spacing * sc * 0.3, 0.9, 16);
+      const view = Math.hypot(this.w, this.h) * 0.56;
+
+      ctx.lineCap = 'round';
+
+      for (let i = arena.rings.length - 1; i >= 0; i--) {
+        if (gap > 1 && i % gap !== 0 && i !== level) continue;
+        const ring = arena.rings[i];
+        const sr = ring.radius * sc;
+        if (sr > view * 1.3 || sr < 2) continue;
+
+        const gh = arena.gapHalf(ring);
+        const a0 = ring.gapAngle + gh;
+        const a1 = ring.gapAngle + TAU - gh;
+        if (a1 - a0 < 0.02) continue;
+
+        const active = i === level;
+        const color = this.ringColor(i, arena);
+        const flash = ring.flash;
+        const alpha = ring.cleared
+          ? (arena.finished ? 0.5 : 0.16)
+          : active
+            ? 1
+            : lerp(0.6, 0.14, clamp((i - level - 1) / 18, 0, 1));
+
+        if (!ring.cleared && glow > 0.02) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = alpha * (0.16 + 0.1 * glow) * (1 + flash);
+          ctx.lineWidth = width * 3.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, sr, a0, a1);
+          ctx.stroke();
+          ctx.globalAlpha = alpha * (0.28 + 0.2 * glow) * (1 + flash);
+          ctx.lineWidth = width * 1.7;
+          ctx.beginPath();
+          ctx.arc(cx, cy, sr, a0, a1);
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = active ? mix(color, '#ffffff', 0.35) : color;
+        ctx.lineWidth = width * (active ? 1.35 : 1);
+        ctx.beginPath();
+        ctx.arc(cx, cy, sr, a0, a1);
+        ctx.stroke();
+
+        if (active) {
+          // Two dots mark the opening the ball is hunting for.
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = rgba(arena.S.accent, 0.6 + flash * 0.4);
+          for (const edge of [a0, a1]) {
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(edge) * sr, cy + Math.sin(edge) * sr, Math.max(1.6, width * 0.55), 0, TAU);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    pushTrail(arena) {
+      const b = arena.ball;
+      const n = this.trail.length;
+      // A paused or finished ball would otherwise stack points in one spot.
+      if (n > 1 && Math.hypot(b.x - this.trail[n - 2], b.y - this.trail[n - 1]) < 0.6) return;
+      this.trail.push(b.x, b.y);
+      const max = 48;
+      while (this.trail.length > max * 2) this.trail.splice(0, 2);
+    }
+
+    drawTrail(arena) {
+      const pts = this.trail;
+      const n = pts.length / 2;
+      if (n < 2) return;
+      const ctx = this.ctx;
+      const sc = this.cam.scale;
+      const base = Math.max(1.4, 15 * sc);
+      ctx.lineCap = 'round';
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 1; i < n; i++) {
+        const t = i / n;
+        ctx.strokeStyle = rgba(arena.S.accent, 0.26 * t * t);
+        ctx.lineWidth = base * 1.25 * t;
+        ctx.beginPath();
+        ctx.moveTo(this.cam.cx + pts[(i - 1) * 2] * sc, this.cam.cy + pts[(i - 1) * 2 + 1] * sc);
+        ctx.lineTo(this.cam.cx + pts[i * 2] * sc, this.cam.cy + pts[i * 2 + 1] * sc);
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    drawBall(arena) {
+      const ctx = this.ctx;
+      const S = arena.S;
+      const b = arena.ball;
+      const p = this.toScreen(b.x, b.y);
+      const r = clamp(b.r * this.cam.scale, 5, 42);
+      const glow = clamp(S.glow, 0, 1.6);
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      if (glow > 0.02) {
+        const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * (3 + glow));
+        halo.addColorStop(0, rgba(S.accent, 0.36));
+        halo.addColorStop(0.35, rgba(S.ring2, 0.13));
+        halo.addColorStop(1, rgba(S.ring2, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (3 + glow), 0, TAU);
+        ctx.fill();
+      }
+
+      const sphere = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.15);
+      sphere.addColorStop(0, '#ffffff');
+      sphere.addColorStop(0.45, mix(S.accent, '#ffffff', 0.55));
+      sphere.addColorStop(1, rgba(S.accent, 0.6));
+      ctx.fillStyle = sphere;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawVignette() {
+      const ctx = this.ctx;
+      const g = ctx.createRadialGradient(this.w / 2, this.h / 2, Math.min(this.w, this.h) * 0.3, this.w / 2, this.h / 2, Math.hypot(this.w, this.h) * 0.62);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.62)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+
+    /* impact effects */
+    onEvents(events, arena) {
+      for (const e of events) {
+        if (e.type === 'bounce') this.spark(e, arena);
+        else if (e.type === 'escape') this.burst(e, arena);
+        else if (e.type === 'nudge') {
+          const p = this.toScreen(e.x, e.y);
+          this.ripples.push({ x: p.x, y: p.y, r: 2, life: 0, max: 0.45, color: arena.S.accent, w: 2 });
+        }
+      }
+    }
+
+    spark(e, arena) {
+      const p = this.toScreen(e.x, e.y);
+      const color = this.ringColor(e.ring, arena);
+      const count = Math.round(clamp(3 + e.impact / 240, 3, 13));
+      for (let i = 0; i < count; i++) {
+        const a = e.angle + Math.PI + (Math.random() - 0.5) * 1.9;
+        const sp = 40 + Math.random() * 220;
+        this.parts.push({
+          x: p.x, y: p.y,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0, max: 0.28 + Math.random() * 0.4,
+          size: 0.8 + Math.random() * 1.8,
+          color,
+        });
+      }
+      this.ripples.push({ x: p.x, y: p.y, r: 3, life: 0, max: 0.4, color, w: 1.6 });
+    }
+
+    burst(e, arena) {
+      const p = this.toScreen(e.x, e.y);
+      const colors = [arena.S.ring, arena.S.ring2, arena.S.accent, '#ffffff'];
+      for (let i = 0; i < 30; i++) {
+        const a = Math.random() * TAU;
+        const sp = 40 + Math.random() * 280;
+        this.parts.push({
+          x: p.x, y: p.y,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0, max: 0.4 + Math.random() * 0.7,
+          size: 1 + Math.random() * 2.2,
+          color: colors[i % colors.length],
+        });
+      }
+      this.ripples.push({ x: p.x, y: p.y, r: 6, life: 0, max: 0.7, color: arena.S.accent, w: 3 });
+      if (this.parts.length > 500) this.parts.splice(0, this.parts.length - 500);
+    }
+
+    drawParticles(dt) {
+      const ctx = this.ctx;
+      if (!this.parts.length && !this.ripples.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = this.parts.length - 1; i >= 0; i--) {
+        const p = this.parts[i];
+        p.life += dt;
+        if (p.life >= p.max) {
+          this.parts.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const damp = Math.pow(0.06, dt);
+        p.vx *= damp;
+        p.vy *= damp;
+        const t = 1 - p.life / p.max;
+        ctx.globalAlpha = Math.min(1, t * 1.4);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + t * 0.8), 0, TAU);
+        ctx.fill();
+      }
+
+      for (let i = this.ripples.length - 1; i >= 0; i--) {
+        const r = this.ripples[i];
+        r.life += dt;
+        if (r.life >= r.max) {
+          this.ripples.splice(i, 1);
+          continue;
+        }
+        const t = r.life / r.max;
+        ctx.globalAlpha = (1 - t) * 0.5;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = r.w * (1 - t * 0.7);
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r + t * 80, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ── sound ───────────────────────────────────────────── */
+  const SCALE = [0, 2, 3, 5, 7, 10]; // minor pentatonic
+  const noteFor = (i) => {
+    const n = Math.abs(Math.round(i));
+    return 196 * Math.pow(2, (SCALE[n % SCALE.length] + 12 * (Math.floor(n / SCALE.length) % 3)) / 12);
+  };
+
+  const audio = {
+    ctx: null,
+    out: null,
+    unlock() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      this.ctx = new Ctx();
+      this.out = this.ctx.createGain();
+      this.apply();
+      this.out.connect(this.ctx.destination);
+    },
+    apply() {
+      if (!this.ctx || !this.out) return;
+      const level = S.sound ? S.volume * 0.4 : 0;
+      this.out.gain.setTargetAtTime(level, this.ctx.currentTime, 0.02);
+    },
+    tone(freq, dur, type, gain, delay) {
+      if (!this.ctx || !S.sound || !freq) return;
+      const t0 = this.ctx.currentTime + (delay || 0);
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.linearRampToValueAtTime(gain, t0 + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(env);
+      env.connect(this.out);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    },
+    bounce(impact, ring) {
+      if (impact < 45) return;
+      this.tone(noteFor(ring), 0.085, 'triangle', clamp(impact / 2800, 0.02, 0.14));
+    },
+    escape(level) {
+      this.tone(noteFor(level * 2), 0.22, 'sine', 0.13);
+      this.tone(noteFor(level * 2 + 3), 0.3, 'sine', 0.08, 0.05);
+    },
+    win() {
+      [0, 4, 7, 12].forEach((step, i) => {
+        this.tone(392 * Math.pow(2, step / 12), 0.7, 'sine', 0.15, i * 0.1);
+      });
+    },
+    click() {
+      this.tone(880, 0.05, 'sine', 0.04);
+    },
+  };
+
+  /* ── app ─────────────────────────────────────────────── */
+  const S = loadSettings();
+  const arena = new Arena(S);
+  const view = new View($('#stage'));
+
+  const els = {
+    bar: $('#bar'),
+    hints: $('#hints'),
+    panel: $('#panel'),
+    panelName: $('#panel-name'),
+    presets: $('#presets'),
+    fields: $('#fields'),
+    rings: $('#s-rings'),
+    time: $('#s-time'),
+    best: $('#s-best'),
+    pause: $('#b-pause'),
+    sound: $('#b-sound'),
+    settings: $('#b-settings'),
+    win: $('#win'),
+    toast: $('#toast'),
+  };
+
+  const FIELDS = [
+    { key: 'target', label: 'Rings to escape', min: 10, max: 1000, step: 10 },
+    { key: 'gapSize', label: 'Gap width', min: 8, max: 170, step: 1, unit: '\u00b0' },
+    { key: 'spin', label: 'Ring spin', min: -2, max: 2, step: 0.01, unit: '\u00d7' },
+    { key: 'speed', label: 'Ball speed', min: 120, max: 1400, step: 10 },
+    { key: 'glow', label: 'Glow', min: 0, max: 1.6, step: 0.05, unit: '\u00d7' },
+    { key: 'volume', label: 'Volume', min: 0, max: 1, step: 0.01, percent: true },
+  ];
+
+  let paused = false;
+  let elapsed = 0;
+  let autoPaused = false;
+  let victory = false;
+  let last = performance.now();
+  let lastHud = 0;
+  let toastTimer = 0;
+
+  /* theme */
+  function paintTheme() {
+    document.documentElement.style.setProperty('--accent', S.accent);
+  }
+
+  /* controls */
+  const controls = {};
+
+  function fieldText(field, value) {
+    if (field.percent) return Math.round(value * 100) + '%';
+    const n = field.step < 1 ? Math.round(value * 100) / 100 : Math.round(value);
+    return n + (field.unit || '');
+  }
+
+  function paintField(key) {
+    const c = controls[key];
+    if (!c) return;
+    c.input.value = S[key];
+    c.out.textContent = fieldText(c.field, S[key]);
+  }
+
+  FIELDS.forEach((field) => {
+    const row = document.createElement('label');
+    row.className = 'field';
+
+    const top = document.createElement('span');
+    top.className = 'field-top';
+    top.innerHTML = '<span>' + field.label + '</span><output></output>';
+
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = field.min;
+    input.max = field.max;
+    input.step = field.step;
+    input.value = S[field.key];
+    input.setAttribute('aria-label', field.label);
+
+    row.append(top, input);
+    els.fields.appendChild(row);
+
+    const out = top.querySelector('output');
+    out.textContent = fieldText(field, S[field.key]);
+    controls[field.key] = { input, out, field };
+
+    input.addEventListener('input', () => {
+      S[field.key] = Number(input.value);
+      out.textContent = fieldText(field, S[field.key]);
+      if (field.key === 'volume') audio.apply();
+      if (field.key === 'target') {
+        arena.build();
+        arena.reset();
+        elapsed = 0;
+        clearFx();
+        refreshBest();
+        updateHud();
+      }
+      save(S);
+    });
+  });
+
+  PRESETS.forEach((preset) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.dataset.id = preset.id;
+    chip.setAttribute('aria-pressed', 'false');
+    chip.innerHTML = '<span class="swatch" style="background:linear-gradient(135deg,' + preset.ring + ',' + preset.ring2 + ')"></span><span>' + preset.name + '</span>';
+    chip.addEventListener('click', () => applyPreset(preset.id));
+    els.presets.appendChild(chip);
+  });
+
+  function syncPreset() {
+    for (const chip of els.presets.children) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.id === S.preset));
+    }
+    const preset = PRESETS.find((p) => p.id === S.preset);
+    els.panelName.textContent = preset ? preset.name : 'Custom';
+  }
+
+  function applyPreset(id) {
+    const preset = PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    Object.assign(S, {
+      preset: id,
+      ring: preset.ring,
+      ring2: preset.ring2,
+      accent: preset.accent,
+      bg1: preset.bg1,
+      bg2: preset.bg2,
+      glow: preset.glow,
+    });
+    paintTheme();
+    syncPreset();
+    paintField('glow');
+    save(S);
+    audio.click();
+    toast(preset.name);
+  }
+
+  /* run state */
+  function clearFx() {
+    view.trail.length = 0;
+    view.parts.length = 0;
+    view.ripples.length = 0;
+    view.cam.ready = false;
+  }
+
+  function setPaused(next) {
+    paused = next;
+    els.pause.querySelector('.i-pause').hidden = next;
+    els.pause.querySelector('.i-play').hidden = !next;
+    els.pause.setAttribute('aria-label', next ? 'Resume' : 'Pause');
+    els.pause.classList.toggle('on', next);
+  }
+
+  function setPanel(open) {
+    els.panel.hidden = !open;
+    view.panelOpen = open;
+    els.settings.setAttribute('aria-expanded', String(open));
+    if (open) {
+      autoPaused = !paused && !victory && !arena.finished;
+      if (autoPaused) setPaused(true);
+      audio.click();
+    } else if (autoPaused) {
+      autoPaused = false;
+      if (!victory) setPaused(false);
+    }
+  }
+
+  function resetRun() {
+    arena.reset();
+    elapsed = 0;
+    clearFx();
+    hideWin();
+    autoPaused = false;
+    setPaused(false);
+    // The drawer always freezes the run, including right after a restart.
+    if (!els.panel.hidden) {
+      autoPaused = true;
+      setPaused(true);
+    }
+    refreshBest();
+    updateHud();
+  }
+
+  function refreshBest() {
+    const best = bestFor(arena.target);
+    els.best.textContent = best ? fmtTime(best) : '\u2014';
+  }
+
+  function updateHud() {
+    els.rings.innerHTML = arena.level.toLocaleString() + '<em>/' + arena.target.toLocaleString() + '</em>';
+    els.time.textContent = fmtTime(elapsed);
+  }
+
+  function toast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1600);
+  }
+
+  function setShell(interactive) {
+    els.bar.inert = !interactive;
+    els.hints.inert = !interactive;
+    els.panel.inert = !interactive;
+    $('#stage').inert = !interactive;
+  }
+
+  function showWin() {
+    victory = true;
+    const time = elapsed;
+    const record = recordBest(arena.target, time);
+    $('#win-rings').textContent = arena.target.toLocaleString();
+    $('#win-time').textContent = fmtTime(time);
+    $('#win-best').textContent = fmtTime(bestFor(arena.target));
+    $('#win-pace').textContent = (arena.target / Math.max(time, 0.5)).toFixed(1) + '/s';
+    $('#win-kicker').textContent = record ? 'New personal best' : 'Arena cleared';
+    $('#win-note').textContent = record
+      ? 'Fastest run at ' + arena.target.toLocaleString() + ' rings yet.'
+      : 'The ball found every gap. Can it go faster?';
+    els.win.hidden = false;
+    setShell(false);
+    $('#b-again').focus({ preventScroll: true });
+    refreshBest();
+    audio.win();
+  }
+
+  function hideWin() {
+    if (!victory && els.win.hidden) return;
+    victory = false;
+    setShell(true);
+    if (els.win.contains(document.activeElement)) {
+      els.settings.focus({ preventScroll: true });
+    }
+    els.win.hidden = true;
+  }
+
+  /* events from the simulation */
+  function pump() {
+    if (!arena.events.length) return;
+    const events = arena.events.splice(0, arena.events.length);
+    view.onEvents(events, arena);
+    for (const e of events) {
+      if (e.type === 'bounce') audio.bounce(e.impact, e.ring);
+      else if (e.type === 'escape') audio.escape(e.level);
+      else if (e.type === 'win') showWin();
+    }
+  }
+
+  /* loop */
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+
+    if (!paused && !document.hidden) {
+      arena.update(dt);
+      if (!arena.finished) elapsed += dt;
+      pump();
+    }
+    view.draw(arena, dt);
+
+    if (now - lastHud > 100) {
+      updateHud();
+      lastHud = now;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* input */
+  $('#stage').addEventListener('pointerdown', (event) => {
+    audio.unlock();
+    if (!els.panel.hidden) {
+      setPanel(false);
+      return;
+    }
+    if (paused || victory || arena.finished) return;
+    const rect = view.canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left - view.cam.cx) / view.cam.scale;
+    const y = (event.clientY - rect.top - view.cam.cy) / view.cam.scale;
+    arena.nudge(x, y);
+    audio.click();
+  });
+
+  els.pause.addEventListener('click', () => {
+    audio.unlock();
+    setPaused(!paused);
+    audio.click();
+  });
+
+  $('#b-restart').addEventListener('click', () => {
+    audio.unlock();
+    resetRun();
+    audio.click();
+  });
+
+  function toggleSound() {
+    S.sound = !S.sound;
+    if (S.sound) audio.unlock();
+    audio.apply();
+    els.sound.querySelector('.i-sound').hidden = !S.sound;
+    els.sound.querySelector('.i-muted').hidden = S.sound;
+    els.sound.classList.toggle('on', S.sound);
+    els.sound.setAttribute('aria-label', S.sound ? 'Mute' : 'Unmute');
+    els.sound.setAttribute('title', S.sound ? 'Mute (M)' : 'Unmute (M)');
+    if (S.sound) audio.click();
+    save(S);
+  }
+
+  els.sound.addEventListener('click', toggleSound);
+
+  els.settings.addEventListener('click', () => {
+    audio.unlock();
+    setPanel(els.panel.hidden);
+  });
+
+  $('#b-close').addEventListener('click', () => {
+    setPanel(false);
+    els.settings.focus({ preventScroll: true });
+  });
+
+  $('#b-random').addEventListener('click', () => {
+    const preset = PRESETS[Math.floor(Math.random() * PRESETS.length)];
+    applyPreset(preset.id);
+    S.gapSize = Math.round(24 + Math.random() * 80);
+    S.spin = Math.round((Math.random() * 1.6 - 0.8) * 100) / 100;
+    paintField('gapSize');
+    paintField('spin');
+    save(S);
+    toast('Surprise: ' + preset.name);
+  });
+
+  $('#b-reset').addEventListener('click', () => {
+    Object.assign(S, DEFAULTS);
+    paintTheme();
+    syncPreset();
+    for (const key of Object.keys(controls)) paintField(key);
+    arena.build();
+    arena.reset();
+    elapsed = 0;
+    clearFx();
+    refreshBest();
+    updateHud();
+    save(S);
+    toast('Back to the defaults');
+  });
+
+  $('#b-again').addEventListener('click', () => {
+    hideWin();
+    resetRun();
+    audio.click();
+  });
+
+  $('#b-tune').addEventListener('click', () => {
+    resetRun();
+    setPanel(true);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const tag = (event.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'select' || tag === 'textarea';
+
+    if (key === 'escape') {
+      if (victory) {
+        hideWin();
+        resetRun();
+      } else if (!els.panel.hidden) {
+        setPanel(false);
+        els.settings.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (victory) return;
+    if (typing) return;
+    if (event.code === 'Space') {
+      // A focused button keeps its own Space press.
+      if (/^(button|a)$/i.test(event.target.tagName || '')) return;
+      event.preventDefault();
+      audio.unlock();
+      setPaused(!paused);
+      audio.click();
+    } else if (key === 'r') {
+      resetRun();
+      audio.click();
+    } else if (key === 'm') {
+      toggleSound();
+    } else if (key === 'p') {
+      audio.unlock();
+      setPanel(els.panel.hidden);
+    } else if (/^[1-8]$/.test(key)) {
+      const preset = PRESETS[Number(key) - 1];
+      if (preset) applyPreset(preset.id);
+    }
+  });
+
+  window.addEventListener('resize', () => view.resize());
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now();
+  });
+
+  window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+
+  /* boot */
+  paintTheme();
+  syncPreset();
+  for (const key of Object.keys(controls)) paintField(key);
+  els.sound.querySelector('.i-sound').hidden = !S.sound;
+  els.sound.querySelector('.i-muted').hidden = S.sound;
+  els.sound.classList.toggle('on', S.sound);
+  els.sound.setAttribute('aria-label', S.sound ? 'Mute' : 'Unmute');
+  setPaused(false);
+  refreshBest();
+  updateHud();
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
