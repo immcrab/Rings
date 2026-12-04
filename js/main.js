@@ -528,4 +528,6 @@ refreshBest();
 updateHud(true);
 S.preset = PRESETS.some((p) => p.id === S.preset) ? S.preset : 'custom';
 ui.syncPresetLabel();
+// The inline guard in index.html shows its message if this never lands.
+document.documentElement.dataset.booted = '1';
 requestAnimationFrame(frame);

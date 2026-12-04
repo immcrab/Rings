@@ -248,6 +248,36 @@ kbd {
 }
 
 /* ── toast ───────────────────────────────────────────── */
+.boot-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 38%, #0c1020 0%, #05060f 68%);
+}
+.boot-fallback[hidden] {
+  display: none;
+}
+.boot-card {
+  max-width: 380px;
+}
+.boot-title {
+  margin: 10px 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f2f2f7;
+}
+.boot-copy {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -487,13 +517,6 @@ body.panel-open .panel { transform: none; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.field-hint {
-  font-family: var(--mono);
-  font-size: 9px;
-  color: rgba(141, 144, 165, 0.75);
-  margin-top: 6px;
-  line-height: 1.5;
 }
 
 input[type="range"] {

@@ -134,6 +134,41 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<noscript>
+  <div class="boot-fallback">
+    <div class="boot-card">
+      <div class="eyebrow">Ring Escape</div>
+      <h2 class="boot-title">This arena needs JavaScript</h2>
+      <p class="boot-copy">Turn JavaScript on for this site, then reload to let the ball out.</p>
+    </div>
+  </div>
+</noscript>
+
+<div class="boot-fallback" id="boot-fallback" hidden>
+  <div class="boot-card">
+    <div class="eyebrow">Ring Escape</div>
+    <h2 class="boot-title">The arena couldn't start</h2>
+    <p class="boot-copy">Something didn't load. Check your connection, then reload.</p>
+    <button class="btn" id="boot-reload" type="button">Reload</button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var fallback = document.getElementById('boot-fallback');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!fallback || document.documentElement.dataset.booted === '1') return;
+        fallback.hidden = false;
+        fallback.setAttribute('role', 'alert');
+      }, 2000);
+    });
+    document.getElementById('boot-reload').addEventListener('click', function () {
+      location.reload();
+    });
+  })();
+</script>
+
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
