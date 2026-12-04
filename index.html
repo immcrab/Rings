@@ -90,9 +90,7 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, .18) transparent;
     border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px;
-    background: rgba(8, 10, 22, .94);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: rgba(8, 10, 22, .97);
     box-shadow: 0 24px 70px rgba(0, 0, 0, .6);
     animation: slide .18s ease;
   }
@@ -864,6 +862,7 @@
       const level = arena.level;
       const glow = clamp(arena.S.glow, 0, 1.6);
       const gap = Math.max(1, Math.ceil(3.6 / Math.max(arena.spacing * sc, 0.0001)));
+      const half = arena.gapHalf();
       const width = clamp(arena.spacing * sc * 0.3, 0.9, 16);
       const view = Math.hypot(this.w, this.h) * 0.56;
 
@@ -875,9 +874,8 @@
         const sr = ring.radius * sc;
         if (sr > view * 1.3 || sr < 2) continue;
 
-        const gh = arena.gapHalf();
-        const a0 = ring.gapAngle + gh;
-        const a1 = ring.gapAngle + TAU - gh;
+        const a0 = ring.gapAngle + half;
+        const a1 = ring.gapAngle + TAU - half;
         if (a1 - a0 < 0.02) continue;
 
         const active = i === level;
@@ -1301,6 +1299,14 @@
     els.pause.classList.toggle('on', next);
   }
 
+  function togglePause() {
+    const next = !paused;
+    // Resuming reveals the arena, so a live run is never hidden by the drawer.
+    if (!next && !els.panel.hidden) setPanel(false);
+    setPaused(next);
+    audio.click();
+  }
+
   function setPanel(open) {
     els.panel.hidden = !open;
     view.panelOpen = open;
@@ -1443,8 +1449,7 @@
 
   els.pause.addEventListener('click', () => {
     audio.unlock();
-    setPaused(!paused);
-    audio.click();
+    togglePause();
   });
 
   $('#b-restart').addEventListener('click', () => {
@@ -1538,8 +1543,7 @@
       if (/^(button|a)$/i.test(event.target.tagName || '')) return;
       event.preventDefault();
       audio.unlock();
-      setPaused(!paused);
-      audio.click();
+      togglePause();
     } else if (key === 'r') {
       resetRun();
       audio.click();
